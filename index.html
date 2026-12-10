@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;--ink:#fff8f2}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overflow:hidden;background:#c9cdd0;font-family:Nunito,system-ui,sans-serif}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.2s ease}#c.on{opacity:1}
 @media (pointer:coarse),(max-width:700px){#c{filter:saturate(1.18) contrast(1.06)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(30,35,40,.28) 100%)}
@@ -45,7 +45,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;background:rad
 {
 {let a=20261210;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const canvas=document.getElementById('c');
-const R=new THREE.WebGLRenderer({canvas,antialias:true});
+const R=new THREE.WebGLRenderer({canvas,antialias:true,precision:'highp',powerPreference:'high-performance'});
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<700;
 R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -97,10 +97,10 @@ const wnc=document.createElement('canvas');wnc.width=wnc.height=256;{const x=wnc
  for(let v=0;v<256;v++)for(let u=0;u<256;u++){const dx=h(u+1,v)-h(u-1,v),dy=h(u,v+1)-h(u,v-1),k=(v*256+u)*4;
   let nx=-dx*3,ny=-dy*3,nz=1,l=Math.hypot(nx,ny,nz);im.data[k]=(nx/l*.5+.5)*255;im.data[k+1]=(ny/l*.5+.5)*255;im.data[k+2]=(nz/l*.5+.5)*255;im.data[k+3]=255}
  x.putImageData(im,0,0)}
-const wn=new THREE.CanvasTexture(wnc);wn.wrapS=wn.wrapT=THREE.RepeatWrapping;wn.repeat.set(28,28);
-const wn2=wn.clone();wn2.needsUpdate=true;wn2.repeat.set(11,17);wn2.rotation=.7;
+const wn=new THREE.CanvasTexture(wnc);wn.wrapS=wn.wrapT=THREE.RepeatWrapping;wn.repeat.set(mobile?18:28,mobile?18:28);wn.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
+const wn2=wn.clone();wn2.needsUpdate=true;wn2.anisotropy=wn.anisotropy;wn2.repeat.set(11,17);wn2.rotation=.7;
 const wg=new THREE.PlaneGeometry(260,260,1,1);wg.rotateX(-Math.PI/2);
-const water=add(wg,new THREE.MeshPhysicalMaterial({color:0x2c4541,roughness:.2,metalness:0,normalMap:wn,normalScale:new THREE.Vector2(.22,.22),clearcoat:1,clearcoatRoughness:.08,clearcoatNormalMap:wn2,clearcoatNormalScale:new THREE.Vector2(.2,.2),envMapIntensity:.8,transparent:true,opacity:.92}));water.castShadow=false;
+const water=add(wg,new THREE.MeshPhysicalMaterial({color:0x2c4541,roughness:.2,metalness:0,normalMap:wn,normalScale:new THREE.Vector2(mobile?.16:.22,mobile?.16:.22),clearcoat:1,clearcoatRoughness:.08,clearcoatNormalMap:mobile?null:wn2,clearcoatNormalScale:new THREE.Vector2(.2,.2),envMapIntensity:.8,transparent:true,opacity:.92}));water.castShadow=false;
 // river bed under water, slightly visible
 add(new THREE.PlaneGeometry(260,260).rotateX(-Math.PI/2),M(0x6e6a5c),[0,-1.4,0]);
 
@@ -255,8 +255,9 @@ addEventListener('orientationchange',()=>setTimeout(resize,200));
 addEventListener('resize',resize);resize();
 
 const clock=new THREE.Clock();
+let frames=0;
 R.setAnimationLoop(()=>{const t=clock.getElapsedTime(),dt=Math.min(clock.getDelta(),.05)||.016;
- wn.offset.set(Math.sin(t*.1)*.02,-t*.09);wn2.offset.set(t*.004,-t*.05);
+ wn.offset.set(Math.sin(t*.1)*.02,1-(t*.09)%1);wn2.offset.set((t*.004)%1,1-(t*.05)%1);if(!canvas.classList.contains('on')&&++frames>3)canvas.classList.add('on');
 
  const k=heart.userData.kick||0;heart.userData.kick=k*.94;
  const beat=1+Math.max(0,Math.sin(t*3.2))**8*.12+k*.25;
