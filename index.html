@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>I love you Taylor</title>
+<meta name="claude:search" content="A 3D love-note scene: a couple cuddling in a shallow rocky river downstream of a long concrete road bridge on a cloudy day, with a glowing heart floating above them and small hearts rising. Drag to look around, tap to send up more hearts. Like an animated valentine card or love letter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nunito:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE tender, quiet, overcast day
+   IDEA a moving valentine postcard of one real place
+   PICTURE full-screen 3D river scene, couple under the bridge, glowing heart
+   COLOUR soft grey sky, river jade-grey, one red accent (the heart)
+   TYPE Great Vibes, white script */
+:root{color-scheme:light dark;--ink:#fff8f2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overflow:hidden;background:#c9cdd0;font-family:Nunito,system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.msg{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + clamp(16px,5vh,56px));padding:0 16px;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 14px rgba(60,50,60,.45),0 0 2px rgba(60,40,50,.25)}
+.msg h1{font:400 clamp(42px,11vw,104px)/1.05 "Great Vibes","Snell Roundhand",cursive;text-wrap:balance;margin:0;opacity:0;animation:rise 2.4s .6s ease-out forwards}
+.msg p{margin:.6em 0 0;font-size:clamp(13px,1.6vw,16px);letter-spacing:.02em;opacity:0;animation:rise 2s 1.8s ease-out forwards}
+.hint{position:fixed;bottom:16px;left:0;right:0;text-align:center;color:#fff;font-size:13px;opacity:.75;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+</style>
+<canvas id="c"></canvas>
+<div class="msg"><h1>I love you, Taylor</h1></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const canvas=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas,antialias:true});
+const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<700;
+R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const S=new THREE.Scene();S.background=new THREE.Color(0xc9cdd0);
+const CZ=14;
+S.fog=new THREE.Fog(0xc9cdd0,60,240);
+const cam=new THREE.PerspectiveCamera(48,1,.1,800);
+cam.position.set(...(innerWidth/innerHeight<.8?[-3.5,2,22.5]:[-7,2.4,24]));
+const ctl=new THREE.OrbitControls(cam,canvas);
+ctl.target.set(2.5,2.4,14);ctl.enableDamping=true;ctl.enablePan=false;
+ctl.minDistance=6;ctl.maxDistance=45;ctl.maxPolarAngle=Math.PI*.49;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ctl.autoRotate=!reduce;ctl.autoRotateSpeed=.25;
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.9},o));
+const add=(g,m,p=[0,0,0],s)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(s)o.scale.set(...s);o.castShadow=o.receiveShadow=true;S.add(o);return o};
+
+function scatter(geo,mat,n,fn,shadow=true){const im=new THREE.InstancedMesh(geo,mat,n),o=new THREE.Object3D(),c=new THREE.Color();let k=0;
+ for(let i=0;i<n;i++){const r=fn(i,o,c);if(r===false)continue;o.updateMatrix();im.setMatrixAt(k,o.matrix);if(r)im.setColorAt(k,c.set(r));k++}
+ im.count=k;im.castShadow=shadow;im.receiveShadow=true;S.add(im);return im}
+// sky
+S.add(new THREE.Mesh(new THREE.SphereGeometry(500,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 p;void main(){float h=p.y;vec3 a=vec3(.84,.85,.86),b=vec3(.78,.8,.82),c=vec3(.6,.64,.69);vec3 col=mix(a,b,smoothstep(0.,.18,h));col=mix(col,c,smoothstep(.18,.6,h));gl_FragColor=vec4(col,1.);}'})));
+
+// overcast clouds
+const cloudM=new THREE.MeshLambertMaterial({color:0xdfe2e5,transparent:true,opacity:.45,fog:false});
+for(let i=0;i<40;i++){const g=new THREE.Group();const x=-300+Math.random()*600,z=-320+Math.random()*120,y=110+Math.random()*60;
+ for(let j=0;j<5;j++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),cloudM);m.position.set(j*14-28+Math.random()*6,Math.random()*5,Math.random()*8);m.scale.set(16+Math.random()*10,7+Math.random()*4,12);g.add(m)}
+ g.position.set(x,y,z);S.add(g)}
+// light
+S.add(new THREE.HemisphereLight(0xe8ecf0,0x4a5444,1.05));
+const sun=new THREE.DirectionalLight(0xf2f4f6,.55);
+sun.position.set(40,28,-60);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:200});S.add(sun);
+
+// river
+const wg=new THREE.PlaneGeometry(260,260,mobile?64:110,mobile?64:110);wg.rotateX(-Math.PI/2);
+const water=add(wg,M(0x405a56,{roughness:.55,metalness:0,transparent:true,opacity:.9}));water.castShadow=false;
+const wp=wg.attributes.position,base=wp.array.slice();
+// river bed under water, slightly visible
+add(new THREE.PlaneGeometry(260,260).rotateX(-Math.PI/2),M(0x6e6a5c),[0,-1.4,0]);
+
+// gravel bars like the photo
+const gravel=M(0x75716b,{roughness:1});
+[[ -4,-32,14,3.2,-.35],[-8,-2,10,3,.2],[14,-4,9,3.5,-.3],[8,-46,16,5,.3],[16,-14,16,4,.25],[22,-36,18,5,.1],[-2,-55,20,4,-.2],[30,6,12,3,.4]].forEach(([x,z,l,w,r])=>{
+ const g=add(new THREE.SphereGeometry(1,32,12),gravel,[x,-.42,z],[l,.6,w]);g.rotation.y=r;});
+
+// left grassy bank (tidy, no damage)
+const grass=M(0x5f9a3a,{roughness:1});
+add(new THREE.BoxGeometry(60,3,94),grass,[-42,-.6,33]);
+add(new THREE.BoxGeometry(60,2.6,146),M(0x7d786f,{roughness:1}),[-42,-.75,-87]);
+// right far bank
+add(new THREE.BoxGeometry(60,2.4,240),M(0x7d786f,{roughness:1}),[52,-.5,-40]);
+
+// bush, hills and bare trees
+const dark=M(0x2c4228),bush=M(0x3e5a2e),scrub=M(0x7a5634);
+[[-60,-150,70,26],[0,-170,80,30],[70,-150,70,34],[120,-110,60,22],[-110,-120,60,24]].forEach(([x,z,r,h])=>add(new THREE.SphereGeometry(1,24,12),dark,[x,0,z],[r,h,r*.6]));
+scatter(new THREE.SphereGeometry(1,8,6),M(0xffffff),70,(i,o)=>{const x=-70+Math.random()*150,z=-48-Math.random()*30;if(Math.abs(x-8)<20&&z>-60)return false;
+ o.position.set(x,.4,z);o.scale.set(2+Math.random()*3,1.5+Math.random()*2.5,2+Math.random()*2);return Math.random()<.5?0x3e5a2e:0x7a5634});
+const bark=M(0xd9d2c6);
+function tree(x,z,h){const g=new THREE.Group();g.position.set(x,0,z);
+ const t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.3,h,6),bark);t.position.y=h/2;g.add(t);
+ for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.03,.1,h*.45,4),bark);
+  b.position.y=h*(.5+Math.random()*.45);b.rotation.z=(Math.random()-.5)*1.6;b.rotation.y=Math.random()*6;b.translateY(h*.2);g.add(b)}
+ S.add(g)}
+[[34,-44,11],[38,-47,13],[42,-43,10],[46,-49,12],[-30,-46,9]].forEach(a=>tree(...a));
+// bushes on the left before the hill
+const bushG=[M(0x3e5a2e),M(0x4d6a35),M(0x34502a),M(0x6b5a3a)];
+scatter(new THREE.SphereGeometry(1,10,8),M(0xffffff),70,(i,o)=>{o.position.set(-17-Math.random()*40,.6,-70+Math.random()*78);
+ o.scale.set(1.5+Math.random()*2.5,1.2+Math.random()*2.2,1.5+Math.random()*2.5);return [0x3e5a2e,0x4d6a35,0x34502a,0x6b5a3a][i%4]});
+// tall trees on the left bank, well away from the bridge
+{const trunkG=new THREE.CylinderGeometry(.22,.4,1,7);trunkG.translate(0,.5,0);
+ const crownG=new THREE.SphereGeometry(1,10,8),pop=new THREE.ConeGeometry(1,1,9);pop.translate(0,.5,0);
+ const spots=[];for(let i=0;i<50;i++){const x=-18-Math.random()*16,z=4+Math.random()*(CZ+30);spots.push({x,z,h:10+Math.random()*9,kind:Math.random(),y:.9})}
+ scatter(trunkG,M(0x5b4a3b),spots.length,(i,o)=>{const t=spots[i];o.position.set(t.x,t.y,t.z);o.rotation.set(0,0,0);o.scale.set(1,t.h*.55,1)});
+ scatter(pop,M(0xffffff,{roughness:.95}),spots.length,(i,o)=>{const t=spots[i];if(t.kind>.55)return false;o.position.set(t.x,t.y+t.h*.22,t.z);o.scale.set(1.6+Math.random(),t.h*.85,1.6+Math.random());return [0x2f4a27,0x3d5a2c,0x4a6431][i%3]});
+ scatter(crownG,M(0xffffff,{roughness:.95}),spots.length*2,(i,o)=>{const t=spots[i>>1];if(t.kind<=.55)return false;o.position.set(t.x+(Math.random()-.5)*2,t.y+t.h*(.62+(i%2)*.2),t.z+(Math.random()-.5)*2);
+  const w=2.4+Math.random()*1.6;o.scale.set(w,w*.9,w);return [0x35502b,0x445f30,0x2c4424][i%3]});}
+// lots of little rocks along both edges of the water
+{const N=900,geo=new THREE.DodecahedronGeometry(1,0),im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:1,color:0xffffff}),N),o=new THREE.Object3D(),c=new THREE.Color();
+ const tones=[0x7a766f,0x8f8a82,0x5f5b55,0x9c968c,0x6c6258];
+ for(let i=0;i<N;i++){const left=i%2===0,x=left?-13.5+Math.random()*4.5:19+Math.random()*5,z=-70+Math.random()*110;
+  const r=.06+Math.random()**2*.3;o.position.set(x,(left?.05:.05)+Math.random()*.15,z);o.rotation.set(Math.random()*3,Math.random()*3,0);o.scale.set(r*1.3,r*.6,r);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.set(tones[i%5]))}
+ im.receiveShadow=true;S.add(im)}
+
+// the bridge: long low concrete deck, paired round piers
+const concrete=M(0xbdb8af,{roughness:.85});
+const BZ=-20,DH=7;
+add(new THREE.BoxGeometry(170,1.1,7),concrete,[10,DH,BZ]);
+add(new THREE.BoxGeometry(170,.5,8),M(0xa7a39b),[10,DH-.75,BZ]);
+for(let x=-60;x<=90;x+=17){
+ add(new THREE.BoxGeometry(1.2,1,7.6),concrete,[x,DH-1.4,BZ]);
+ [-2.4,2.4].forEach(dz=>add(new THREE.CylinderGeometry(.55,.6,DH+1.5,16),concrete,[x,(DH-1.5)/2-.8,BZ+dz]));}
+const rail=M(0x9aa0a3,{metalness:.6,roughness:.4});
+[-3.3,3.3].forEach(dz=>{add(new THREE.BoxGeometry(170,.08,.08),rail,[10,DH+1.3,BZ+dz]);add(new THREE.BoxGeometry(170,.06,.06),rail,[10,DH+.9,BZ+dz]);
+ for(let x=-74;x<=94;x+=2)add(new THREE.BoxGeometry(.06,.8,.06),rail,[x,DH+.95,BZ+dz])});
+
+// Isuzu D-Max style dual-cab ute, parked on the bank
+function ute(){const g=new THREE.Group();
+ const paint=M(0xc9ccd0,{roughness:.3,metalness:.3}),tray=M(0x5e4128,{roughness:.8}),glass=M(0x1d2a33,{roughness:.1,metalness:.6}),black=M(0x1a1a1a),chrome=M(0xcccccc,{metalness:.9,roughness:.2});
+ const part=(geo,mat,p)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...p);m.castShadow=true;g.add(m);return m};
+ part(new THREE.BoxGeometry(5.3,.8,1.9),paint,[0,.95,0]);
+ part(new THREE.BoxGeometry(1.4,.35,1.86),paint,[2.0,1.5,0]);
+ part(new THREE.BoxGeometry(2.3,.9,1.8),paint,[.2,1.75,0]);
+ part(new THREE.BoxGeometry(2.32,.62,1.82),glass,[.2,1.82,0]);
+ part(new THREE.BoxGeometry(.06,.55,1.6),glass,[1.37,1.8,0]).rotation.z=-.5;
+ part(new THREE.BoxGeometry(1.95,.5,.08),tray,[-1.8,1.6,.91]);part(new THREE.BoxGeometry(1.95,.5,.08),tray,[-1.8,1.6,-.91]);part(new THREE.BoxGeometry(1.95,.06,1.8),tray,[-1.8,1.38,0]);
+ part(new THREE.BoxGeometry(.08,.5,1.9),tray,[-2.65,1.6,0]);
+ part(new THREE.BoxGeometry(.1,.4,1.6),black,[2.67,1.1,0]);
+ [[.7],[-.7]].forEach(([z])=>part(new THREE.BoxGeometry(.06,.18,.45),M(0xfff4d6,{emissive:0xfff0c0,emissiveIntensity:.6}),[2.68,1.35,z]));
+ part(new THREE.BoxGeometry(.2,.25,1.95),chrome,[2.7,.6,0]);
+ [[1.7,.95],[1.7,-.95],[-1.7,.95],[-1.7,-.95]].forEach(([x,z])=>{const w=part(new THREE.CylinderGeometry(.48,.48,.36,20),black,[x,.48,z]);w.rotation.x=Math.PI/2;
+  const h=part(new THREE.CylinderGeometry(.26,.26,.38,12),chrome,[x,.48,z]);h.rotation.x=Math.PI/2});
+ return g}
+
+// the couple, waist-deep under the bridge
+
+const u=ute();u.position.set(25,.7,CZ-5);u.rotation.y=2.5;S.add(u);
+const skin=M(0xf2c4a8,{roughness:.65}),skin2=M(0xe9b896,{roughness:.65}),pinkHair=M(0xd8526e,{roughness:.55}),brown=M(0x4a3020,{roughness:.8});
+const bikini=M(0xffffff,{roughness:.5}),shorts=M(0x2b3440,{roughness:.9});
+const couple=new THREE.Group();couple.position.set(1.5,0,CZ);couple.rotation.y=2.45;S.add(couple);
+const P=(geo,mat,p,r=[0,0,0],par=couple)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...p);m.rotation.set(...r);m.castShadow=true;par.add(m);return m};
+const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,6,14),ball=r=>new THREE.SphereGeometry(r,22,16);
+// her: white bikini, long pink-red hair, head on his chest
+const her=new THREE.Group();her.position.set(-.26,0,0);couple.add(her);
+P(cap(.1,.55),skin,[0,-.45,.1],[0,0,0],her);P(cap(.1,.55),skin,[0,-.45,-.1],[0,0,0],her);
+P(cap(.21,.16),M(0x161616,{roughness:.9}),[0,.0,0],[0,0,0],her);
+P(cap(.19,.38),skin,[0,.42,0],[0,0,0],her);
+P(ball(.1),bikini,[.15,.58,.085],[0,0,0],her).scale.set(.8,1,1);
+P(ball(.1),bikini,[.15,.58,-.085],[0,0,0],her).scale.set(.8,1,1);
+P(new THREE.BoxGeometry(.03,.03,.4),bikini,[.0,.6,0],[0,0,0],her);
+P(cap(.06,.12),skin,[.02,.83,0],[0,0,0],her);
+P(ball(.21),skin,[.06,1.04,0],[0,0,0],her);
+P(new THREE.SphereGeometry(.235,22,16,0,Math.PI*2,0,Math.PI*.62),pinkHair,[.02,1.08,0],[0,0,.4],her);
+P(ball(1),pinkHair,[-.13,.74,0],[0,0,-.06],her).scale.set(.1,.42,.23);
+P(cap(.065,.55),skin,[.3,.32,.22],[0,0,1.35],her);
+P(cap(.065,.55),skin,[.3,.32,-.22],[0,0,1.35],her);
+her.rotation.z=-.16;
+// him: taller, broader, shirtless, short brown hair
+const him=new THREE.Group();him.position.x=.34;couple.add(him);
+P(cap(.14,.6),skin2,[0,-.5,.15],[0,0,0],him);P(cap(.14,.6),skin2,[0,-.5,-.15],[0,0,0],him);
+P(cap(.3,.16),shorts,[0,.0,0],[0,0,0],him);
+P(cap(.33,.55),skin2,[0,.52,0],[0,0,.03],him);
+P(cap(.1,.12),skin2,[-.02,1.0,0],[0,0,0],him);
+P(ball(.25),skin2,[-.04,1.24,0],[0,0,0],him);
+const hisHair=M(0x24170f,{roughness:.95});
+P(new THREE.SphereGeometry(.256,22,16,0,Math.PI*2,0,Math.PI*.4),hisHair,[-.03,1.245,0],[0,0,-.38],him);
+P(cap(.1,.7),skin2,[-.36,.84,.27],[0,.45,1.45],him);P(cap(.1,.7),skin2,[-.36,.84,-.27],[0,-.45,1.45],him);
+const eye=M(0x2a1c18,{roughness:.4}),blush=M(0xf08a8a,{roughness:.8});
+[.07,-.07].forEach(z=>{P(ball(.028),eye,[.25,1.07,z],[0,0,0],her);P(ball(.035),blush,[.23,1.0,z*1.6],[0,0,0],her);P(ball(.032),eye,[-.27,1.28,z*1.1],[0,0,0],him)});
+// river rocks, lots of them
+const rockMats=[M(0x6e6b66,{roughness:1}),M(0x56534e,{roughness:1}),M(0x86817a,{roughness:1}),M(0x5f564c,{roughness:1})];
+scatter(new THREE.DodecahedronGeometry(1,0),M(0xffffff,{roughness:1}),520,(i,o)=>{const x=-13+Math.random()*38,z=-60+Math.random()*(CZ+68);
+ if(Math.hypot(x-1.5,z-CZ)<1.8||Math.hypot(x+7,z-24)<4)return false;const r=.15+Math.random()**2.5*.9;
+ o.position.set(x,-.15+Math.random()*.2,z);o.scale.set(r*(1+Math.random()*.6),r*.55,r);o.rotation.set(Math.random(),Math.random()*6,Math.random()*.4);return [0x6e6b66,0x56534e,0x86817a,0x5f564c][i%4]});
+// pink blossoms drifting downstream
+const petalGeo=new THREE.CircleGeometry(.09,6);petalGeo.rotateX(-Math.PI/2);
+const NP=220,petals=new THREE.InstancedMesh(petalGeo,new THREE.MeshStandardMaterial({color:0xd0306e,roughness:.6,side:THREE.DoubleSide}),NP);
+const pd=new THREE.Object3D(),pet=[...Array(NP)].map(()=>({x:-8+Math.random()*28,z:-50+Math.random()*(CZ+66),r:Math.random()*6,s:.6+Math.random()*.9,v:.6+Math.random()*.6}));
+S.add(petals);
+// flow streaks
+const NS=160,streaks=new THREE.InstancedMesh(new THREE.PlaneGeometry(.05,1.6).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false}),NS);
+const fl=[...Array(NS)].map(()=>({x:-10+Math.random()*32,z:-60+Math.random()*(CZ+78),v:2+Math.random()*2.5,l:.5+Math.random()*1.5}));S.add(streaks);
+
+// the heart
+const hs=new THREE.Shape();
+hs.moveTo(0,.5);hs.bezierCurveTo(0,.8,-.5,1,-1,1);hs.bezierCurveTo(-1.6,1,-1.6,.3,-1.6,.3);
+hs.bezierCurveTo(-1.6,-.3,-1,-.9,0,-1.5);hs.bezierCurveTo(1,-.9,1.6,-.3,1.6,.3);hs.bezierCurveTo(1.6,.3,1.6,1,1,1);hs.bezierCurveTo(.5,1,0,.8,0,.5);
+const hg=new THREE.ExtrudeGeometry(hs,{depth:.4,bevelEnabled:true,bevelSize:.18,bevelThickness:.2,bevelSegments:8,curveSegments:32});hg.center();
+const heartMat=M(0xe0283c,{emissive:0xff2040,emissiveIntensity:.55,roughness:.25,metalness:.2});
+const heart=add(hg,heartMat,[1.5,3.5,CZ],[.55,.55,.55]);heart.castShadow=false;
+const glow=new THREE.PointLight(0xff4060,1,4,2);glow.position.copy(heart.position);S.add(glow);
+
+// rising little hearts
+const sg=new THREE.ShapeGeometry(hs,12);sg.center();
+const N=70,small=new THREE.InstancedMesh(sg,new THREE.MeshBasicMaterial({color:0xff6f86,transparent:true,opacity:.85,side:THREE.DoubleSide,fog:false}),N);
+S.add(small);
+const parts=[...Array(N)].map(()=>seed({}));
+function seed(o,burst){o.x=1.5+(Math.random()-.5)*(burst?3:8);o.z=CZ+(Math.random()-.5)*(burst?3:8);o.y=burst?3.5:Math.random()*8;
+ o.v=.4+Math.random()*.8;o.s=.06+Math.random()*.12;o.p=Math.random()*6;return o}
+const dm=new THREE.Object3D();
+let down=null;canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+canvas.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>10)return;down=null;if(e.pointerType==='mouse'&&e.button!==0)return;parts.forEach((o,i)=>{if(i%2)seed(o,true)});heart.userData.kick=1});
+
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?66:w<600?58:48;cam.updateProjectionMatrix()}
+addEventListener('orientationchange',()=>setTimeout(resize,200));
+addEventListener('resize',resize);resize();
+
+const clock=new THREE.Clock();
+R.setAnimationLoop(()=>{const t=clock.getElapsedTime(),dt=Math.min(clock.getDelta(),.05)||.016;
+ const a=wp.array;for(let i=0;i<a.length;i+=3){const x=base[i],z=base[i+2];a[i+1]=Math.sin((z-t*3.2)*.55+x*.15)*.07+Math.sin((z-t*4.5)*1.3+x*.6)*.025+Math.cos(x*.25+t)*.03}
+ wp.needsUpdate=true;wg.computeVertexNormals();
+ const k=heart.userData.kick||0;heart.userData.kick=k*.94;
+ const beat=1+Math.max(0,Math.sin(t*3.2))**8*.12+k*.25;
+ heart.scale.setScalar(.55*beat);heart.rotation.y=Math.sin(t*.6)*.5;heart.position.y=3.5+Math.sin(t*1.2)*.12;
+ glow.intensity=.8+Math.sin(t*3.2)*.3+k*2;
+ couple.rotation.z=Math.sin(t*.9)*.025;couple.position.y=Math.sin(t*1.3)*.04;
+ parts.forEach((o,i)=>{o.y+=o.v*.016;if(o.y>11)seed(o);o.y<0&&(o.y=0);
+  dm.position.set(o.x+Math.sin(t+o.p)*.3,o.y,o.z);dm.rotation.set(0,t*.6+o.p,Math.sin(t*2+o.p)*.3);dm.scale.setScalar(o.s);dm.updateMatrix();small.setMatrixAt(i,dm.matrix)});
+ small.instanceMatrix.needsUpdate=true;
+ pet.forEach((o,i)=>{o.z+=o.v*.016;if(o.z>CZ+16){o.z=-50;o.x=-8+Math.random()*28}pd.position.set(o.x+Math.sin(t*.7+o.r)*.3,.09,o.z);pd.rotation.set(0,o.r+t*.3,0);pd.scale.setScalar(o.s);pd.updateMatrix();petals.setMatrixAt(i,pd.matrix)});petals.instanceMatrix.needsUpdate=true;
+ fl.forEach((o,i)=>{o.z+=o.v*.016;if(o.z>CZ+18){o.z=-60;o.x=-10+Math.random()*32}pd.position.set(o.x,.1,o.z);pd.rotation.set(0,0,0);pd.scale.set(1,1,o.l);pd.updateMatrix();streaks.setMatrixAt(i,pd.matrix)});streaks.instanceMatrix.needsUpdate=true;
+ ctl.update();R.render(S,cam)});
+}
+</script>
+</body>
+</html>
